@@ -1,4 +1,4 @@
-﻿// Only creates a disposable project named for 241886. The main stack stays running.
+// Only creates a disposable project named for 241886. The main stack stays running.
 const { execFileSync: run } = require("child_process"),
   a = require("assert/strict");
 const project = "rollback241886" + Date.now();
@@ -14,7 +14,17 @@ async function start(image) {
   process.env.IMAGE = image;
   compose("up", "-d", "--wait", "--no-build", "edge");
   compose("exec", "-T", "edge", "nginx", "-s", "reload");
-  const h = await (await fetch(process.env.BASE_URL + "/health")).json();
+  let h;
+  for (let i = 0; i < 15 && !h; i++) {
+    await new Promise((r) => setTimeout(r, 750));
+    try {
+      const r = await fetch(process.env.BASE_URL + "/health", {
+        headers: { Connection: "close" },
+      });
+      if (r.ok) h = await r.json();
+    } catch {}
+  }
+  a(h?.ok);
   console.log(project, image, h.release, h.node);
   return h.release;
 }

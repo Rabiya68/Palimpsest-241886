@@ -1,79 +1,49 @@
-# PALIMPSEST | CS-301L
+﻿# Palimpsest — Rabiya 241886
 
-The examination paper defines the rules of the Royal Archive. All manuscripts, historical claims, readings and training examples are fictional. Preserve a baseline in your private repository.
+Air University CS 301 L, BSCS-5C, Group 2. Use this release only with the supplied fictional records. The private repository is https://github.com/Rabiya68/Palimpsest-241886 and the release tag is v1.0.0. The application runs without a GitHub login from this source directory.
 
-## First launch
+## Clean launch in PowerShell
 
-Use Node.js 22.12 or later in the 22 series, or Node.js 24, with npm. In the directory containing package.json run
+Use Docker Desktop in Linux container mode, Compose v2, Node 22.12+ in the 22 series or Node 24, and npm. Use an empty directory and extract the submission. From the folder containing package.json run the following. For an authenticated Git clone, first check out v1.0.0. The database stays on the private Compose network.
 
-    npm ci
-    npm run build
-    npm test
-    npm start
-
-Open http://127.0.0.1:3000/ in three independent browser profiles. Use the same folio identifier on each desk. Choose 1 to 40 lowercase letters, digits or hyphens.
-
-| Account | Local password | Desk |
-|---|---|---|
-| curator | curator-local | Conservation |
-| examiner | examiner-local | Transcription |
-| historian | historian-local | Publication |
-
-Use the single-process profile only on a private development machine. It stores the local archive in palimpsest.sqlite. The Postman collection in ops uses collection variables. Run Sign in after changing roles. Use a new folio identifier for each rehearsal.
-
-## Hearing records
-
-In another terminal in the same directory, run
-
-    npm run smoke
-    node scripts/field.cjs data/hearing.json hearing
+    npm.cmd ci
+    npm.cmd run check
+    npm.cmd run build
+    npm.cmd test
+    node scripts/setup.cjs
+    docker build --build-arg REVISION=v1.0.0 -t palimpsest:r241886 .
+    docker compose up -d --no-build --wait
+    Invoke-RestMethod http://127.0.0.1:18886/health
+    node --env-file=.env scripts/field.cjs data/hearing.json hearing
     node scripts/replay.cjs exports/hearing.json 3
     node scripts/replay.cjs exports/hearing.json
+    node scripts/oracle.cjs exports/hearing.json
+    node --env-file=.env scripts/integration.cjs
 
-The optional integer selects the version to reproduce. The field client uses all three accounts and writes the journal in exports. Change the last argument of the field command for a new hearing. Use npm run load for a local workload.
+Run setup once per installation. It creates a private .env with random local passwords and port settings. Keep it outside source control and submissions. On the prepared workstation the services are already running and hearing and appeal already exist. Choose fresh IDs for repeat runs. If a proxy is recreated after replacing replicas, reload with docker compose exec -T edge nginx -s reload. The database initialises from ops/schema.sql then ops/002.sql. For an existing starter database back it up and run Get-Content ops/002.sql -Raw | docker compose exec -T db psql -U evidence -v ON_ERROR_STOP=1 before rollout. Legacy rows without opening metadata require their original collection and model.
 
-For the Ash Copy stop the first server. Set COLLECTION to ash and DB_FILE to ash.sqlite before starting the service. In Bash use
+Open http://127.0.0.1:18886/#/lab?folio=demo in three private browser profiles. Choose curator, examiner or historian and use the corresponding local role password from .env. The curator opens a new folio, uses T4 and waits for the examiner to record yes. Repeat T5 with no. Submit, then publish as historian. Expect Affirmed, four physical orders and one text pair. Use the Ledger to export JSON or print. At http://127.0.0.1:18886/#/?folio=hearing&at=1 open the opposing reading and inspect Δ. Select any word with Tab and Enter. Exchange or reverse strips and check the draft. Use the browser print dialog on Ledger for the finding.
 
-    COLLECTION=ash DB_FILE=ash.sqlite npm start
-
-In PowerShell use
+## Second configuration
 
     $env:COLLECTION="ash"
-    $env:DB_FILE="ash.sqlite"
-    npm start
+    $env:EDGE_PORT="18887"
+    docker compose -p r241886ash up -d --no-build --wait edge
+    $env:BASE_URL="http://127.0.0.1:18887"
+    node --env-file=.env scripts/field.cjs data/appeal.json appeal
+    node scripts/replay.cjs exports/appeal.json 7
+    node scripts/replay.cjs exports/appeal.json 8
+    node scripts/oracle.cjs exports/appeal.json
 
-In the second terminal set COLLECTION to ash as well, using export COLLECTION=ash in Bash or $env:COLLECTION="ash" in PowerShell. Run
+The separate project creates its own database and cache. Open http://127.0.0.1:18887/#/ledger?folio=appeal&at=7 and select v8. Expect Conflict then Affirmed. Open a new PowerShell session for subsequent Flood work. Run docker compose -p r241886ash stop and docker compose stop to pause only these projects. Keep the volumes.
 
-    node scripts/field.cjs data/appeal.json appeal
-    node scripts/replay.cjs exports/appeal.json
+## Repeatable checks
 
-Use separate databases per collection. Return to the Flood Depositions by clearing both settings in fresh terminals.
+- Run npm.cmd run train then npm.cmd run evaluate. Training rewrites data/model.json deterministically from the supplied archive. Run node --env-file=.env scripts/study.cjs after the named hearing for all versions, blank comparisons, a smaller independent policy and the shared-patch experiment.
+- For the Chrome checks install Playwright outside the source with npm.cmd install --prefix ../browser-tools playwright then set $env:NODE_PATH=(Resolve-Path ../browser-tools/node_modules).Path. Run node --env-file=.env scripts/browser.cjs with both stacks running and Chrome installed. Run node --env-file=.env scripts/dashboard.cjs for Grafana. Grafana uses admin with the generated password at http://127.0.0.1:13886 and Prometheus is local on port 19886.
+- In the isolated lab only, run node --env-file=.env scripts/cache.cjs and node scripts/database.cjs. The first temporarily stops the project's Redis. The second restores into a fresh temporary project and cleans up that copy. Run node --env-file=.env scripts/load.cjs healthy then node --env-file=.env scripts/load.cjs lost. The second temporarily stops west. If interrupted, run docker compose start west. Raw measurements are written under evidence. Preserve the submitted evidence separately before repeating.
+- For a rollback drill build a second tagged image with docker build --build-arg REVISION=deliberate-mismatch -t palimpsest:r241886-mismatch . then set $env:ROLLBACK_IMAGE="palimpsest:r241886-mismatch" and run node --env-file=.env scripts/rollback.cjs. It checks the wrong release identity and restores the prior working image on port 18889 in a disposable project.
+- To change the assessment input edit a copy of data/flood.json within the specified limits and rebuild under a new image tag, project name and ports. Existing folios reject a different data or model identity. Use archived JSON for offline reproduction.
+- Optional single-process smoke profile uses npm.cmd start after build on port 3000. It has a local SQLite file and is excluded from deployment testing.
 
-## Repository guide
-
-- data/flood.json and data/ash.json define the two collections. The hearing and appeal files are command inputs.
-- data/archive.json holds synthetic seams. Run node scripts/generate.cjs to regenerate the records. Run npm run train on a working copy to write data/model.json. Restart the service after a model change. Run npm run evaluate for evaluation.
-- src contains the domain logic, service and persistence layer. web holds the React client. scripts provides local tools. Run npm run check and npm run build after editing.
-
-## Network deployment in the lab
-
-Use Docker with Compose v2. In a fresh working copy run these commands.
-
-    node scripts/setup.cjs
-    docker build -t palimpsest:local .
-    docker compose up --no-build -d --wait
-    docker compose ps
-
-Setup generates an untracked .env file once. Use its role passwords for the network profile. The NGINX address is http://127.0.0.1:8080/. The two services use PostgreSQL and Redis. Open Grafana at http://127.0.0.1:3100/ using admin and GRAFANA_PASSWORD. Open the Palimpsest dashboard. Prometheus runs at http://127.0.0.1:9090/. PostgreSQL runs ops/schema.sql when its named volume is first created. Stop the stack with docker compose down to retain the database.
-
-Set BASE_URL to http://127.0.0.1:8080 using export BASE_URL=http://127.0.0.1:8080 in bash or $env:BASE_URL="http://127.0.0.1:8080" in PowerShell. Run network clients as follows.
-
-    node --env-file=.env scripts/rehearsal.cjs
-    node --env-file=.env scripts/field.cjs
-    node --env-file=.env scripts/load.cjs
-
-## Release environment
-
-Retain .github when importing the repository. GitHub Actions uses GHCR on main. Use a private repository with package publishing permission. Configure the archive environment with approvals and an isolated trusted Linux runner labelled palimpsest with Docker Compose, curl and registry pull access. RELEASE_DIR points to a private directory outside the checkout with a separately generated .env. Set ENABLE_RELEASE to yes only on the intended repository. The script uses the palimpsest Compose project and the local ports above.
-
-Use an isolated lab environment. Exclude private credentials, access tokens, development databases and dependency folders from submissions.
+See OPERATIONS.md for API details, incident analysis and release controls, BOARD.md for acceptance criteria and WORK.md for review and AI assistance.

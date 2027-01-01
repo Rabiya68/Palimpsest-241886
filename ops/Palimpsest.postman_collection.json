@@ -64,7 +64,18 @@
             "value": "Bearer {{token}}"
           }
         ]
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Open",
@@ -85,7 +96,18 @@
           "mode": "raw",
           "raw": "{\"action\": \"open\", \"version\": 0, \"key\": \"{{$guid}}\"}"
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "Plan",
@@ -137,12 +159,257 @@
           }
         ]
       }
+    },
+    {
+      "name": "Authorise T4 ",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"authorise\", \"test\": \"T4\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record T4 yes",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"record\", \"test\": \"T4\", \"answer\": \"yes\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authorise T5 ",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"authorise\", \"test\": \"T5\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Record T5 no",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"record\", \"test\": \"T5\", \"answer\": \"no\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Submit  ",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"submit\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Publish  ",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"publish\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revise L3 yes",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"revise\", \"test\": \"L3\", \"answer\": \"yes\", \"reason\": \"Second reading of the archived image.\", \"key\": \"{{$guid}}\", \"version\": {{version}}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code<300) pm.collectionVariables.set('version',pm.response.json().version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check physical arrangement",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}/check?at={{at}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"key\": \"{{order}}\"}"
+        }
+      }
     }
   ],
   "variable": [
     {
       "key": "base",
-      "value": "http://127.0.0.1:3000"
+      "value": "http://127.0.0.1:18886"
     },
     {
       "key": "role",
@@ -159,6 +426,18 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "version",
+      "value": "0"
+    },
+    {
+      "key": "at",
+      "value": "1"
+    },
+    {
+      "key": "order",
+      "value": "A+.Q+.D+.I+.O+.H+/B+.W+.E+.N+.P+.G+"
     }
   ]
 }
