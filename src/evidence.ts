@@ -198,7 +198,8 @@ export function validate(c: Collection) {
     )
       throw Error("Bad inspection");
   for (const a of c.cards)
-    if (!a.box || typeof a.yes !== "boolean") throw Error("Invalid card");
+    if (typeof a.box !== "string" || !a.box || typeof a.yes !== "boolean")
+      throw Error("Invalid card");
 }
 validate(collection);
 export const revision = (v: unknown) =>

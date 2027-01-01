@@ -223,6 +223,40 @@ function Table() {
     setItem(null);
     say("Draft changed. Check the order.");
   }
+  function rejection(key) {
+    const rows = key.split("/").map((x) => x.split(".")),
+      seen = new Set();
+    if (rows.length !== 2 || rows.some((x) => x.length !== c.length))
+      return "Use two rows of " + c.length + " strips.";
+    for (const [r, row] of rows.entries()) {
+      let prev;
+      for (const [i, x] of row.entries()) {
+        const z = strip(x),
+          where = (r ? "Dusk" : "Dawn") + " " + i + " · ";
+        if (!z || !/[+-]$/.test(x))
+          return where + "unknown strip or missing orientation.";
+        if (!i && z.id !== (r ? "B" : "A"))
+          return where + "requires " + (r ? "B" : "A") + ".";
+        if (seen.has(z.id)) return where + z.id + " already appears.";
+        seen.add(z.id);
+        if (!z.slots.includes(i))
+          return where + z.id + " allows columns " + z.slots.join(", ") + ".";
+        if (x.endsWith("-") && !z.turn) return where + z.id + " cannot turn.";
+        const [l, right] = x.endsWith("-") ? [...z.marks].reverse() : z.marks;
+        if ((!i && l !== "^") || (i === row.length - 1 && right !== "$"))
+          return where + "wrong exterior mark.";
+        if (
+          i &&
+          ("^$".includes(l) ||
+            "^$".includes(prev) ||
+            (l !== prev && l !== "?" && prev !== "?"))
+        )
+          return where + "cannot join " + prev + " to " + l + ".";
+        prev = right;
+      }
+    }
+    return "The order violates the box allowance or a recorded answer. Compare the cards and active readings.";
+  }
   async function check(key) {
     const r = await api(path + "/check?at=" + s.version, { key });
     setItem(r?.key ? r : null);
@@ -232,7 +266,7 @@ function Table() {
             (r.denied ? "Denial" : "Affirmation") +
             " · score " +
             r.score.toFixed(5)
-        : "Rejected. Check the anchors, unique strips, slots, edge matches, box allowance and active answers. Your draft is preserved.",
+        : "Rejected · " + rejection(key),
     );
   }
   function choose(key) {
@@ -886,6 +920,9 @@ function Desk({ role, logout }) {
 function App() {
   const [role, enter] = useState(sessionStorage.role);
   const loc = useLocation();
+  useEffect(() => {
+    store.dispatch(selection.actions.set([]));
+  }, [loc.search]);
   return role ? (
     <Desk
       key={loc.search}

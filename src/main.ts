@@ -168,7 +168,8 @@ class ConsoleApi {
       id,
       at === undefined ? undefined : Number(at),
     );
-    return inspect(input.key, s.readings);
+    const item = inspect(input.key, s.readings);
+    return item ? { ...item, ...identity, id, version: s.version } : null;
   }
   @Get("folio/:id") state(@Param("id") id: string, @Query("at") at?: string) {
     return this.ledger.read(id, at === undefined ? undefined : Number(at));
