@@ -27,6 +27,7 @@ import { init, db, Ledger } from "./store";
 import { Command, Login } from "./folio";
 import {
   collection,
+  identity,
   model,
   recommend,
   analyse,
@@ -71,6 +72,11 @@ class Session {
     }
     if (req.params.id && !/^[a-z0-9-]{1,40}$/.test(req.params.id))
       throw new BadRequestException("Invalid folio");
+    if (
+      req.query.at !== undefined &&
+      (typeof req.query.at !== "string" || !/^\d+$/.test(req.query.at))
+    )
+      throw new BadRequestException("Invalid version");
     return true;
   }
 }
@@ -78,7 +84,12 @@ class Session {
 class Public {
   @Get("health") async health() {
     await db.query("SELECT 1");
-    return { ok: true, node: hostname() };
+    return {
+      ok: true,
+      node: hostname(),
+      release: process.env.RELEASE || "local",
+      ...identity,
+    };
   }
   @Get("metrics")
   @Header("Content-Type", "text/plain; version=0.0.4")
@@ -103,32 +114,60 @@ class Public {
 class ConsoleApi {
   constructor(private readonly ledger: Ledger) {}
   @Get("collection") collection() {
-    return { ...collection, model };
+    return { ...collection, model, ...identity };
   }
   @Get("folio/:id/plan") async plan(
     @Param("id") id: string,
     @Query("at") at?: string,
   ) {
-    return recommend(
-      await this.ledger.read(id, at === undefined ? undefined : Number(at)),
+    const s = await this.ledger.read(
+      id,
+      at === undefined ? undefined : Number(at),
     );
+    return {
+      id,
+      version: s.version,
+      ...identity,
+      ...recommend(s),
+      cheapest: recommend(s, true).choices[0],
+    };
   }
   @Get("folio/:id/analysis") async analysis(
     @Param("id") id: string,
     @Query("at") at?: string,
     @Query("omit") omit?: string,
+    @Query("allowance") limit?: string,
   ) {
     const s = await this.ledger.read(
       id,
       at === undefined ? undefined : Number(at),
     );
-    return analyse(s.readings.filter((r: Reading) => r.test !== omit));
+    if (limit !== undefined && !/^(?:[0-9]|1[0-2])$/.test(limit))
+      throw new BadRequestException("Bad allowance");
+    return {
+      id,
+      version: s.version,
+      ...analyse(
+        s.readings.filter((r: Reading) => r.test !== omit),
+        limit === undefined ? collection.allowance : Number(limit),
+      ),
+    };
   }
   @Post("folio/:id/check") async check(
     @Param("id") id: string,
     @Body() input: { key: string },
+    @Query("at") at?: string,
   ) {
-    const s = await this.ledger.read(id);
+    if (
+      !input ||
+      typeof input.key !== "string" ||
+      Object.keys(input).length !== 1
+    )
+      throw new BadRequestException("Expected key");
+    const s = await this.ledger.read(
+      id,
+      at === undefined ? undefined : Number(at),
+    );
     return inspect(input.key, s.readings);
   }
   @Get("folio/:id") state(@Param("id") id: string, @Query("at") at?: string) {
@@ -142,7 +181,7 @@ class ConsoleApi {
     @Body() c: Command,
     @Req() req: Request & { actor: string },
   ) {
-    return this.ledger.apply(id, c, req.actor);
+    return this.ledger.apply(id, c, req.actor, (req as any).trace);
   }
 }
 @Module({ controllers: [Public, ConsoleApi], providers: [Session, Ledger] })
@@ -160,6 +199,8 @@ async function main() {
   app.use((req: Request, res: Response, next: NextFunction) => {
     const request = randomUUID(),
       stop = latency.startTimer();
+    (req as any).trace = request;
+    res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Request-Id", request);
     res.setHeader("X-Node", hostname());
     res.on("finish", () => {

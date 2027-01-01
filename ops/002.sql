@@ -1,0 +1,7 @@
+BEGIN;
+ALTER TABLE decision ADD COLUMN IF NOT EXISTS metadata text;
+CREATE OR REPLACE FUNCTION forbid_edit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'Immutable journal'; END $$;
+DROP TRIGGER IF EXISTS append_only ON decision;
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON decision FOR EACH ROW EXECUTE FUNCTION forbid_edit();
+COMMIT;

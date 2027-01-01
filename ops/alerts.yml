@@ -1,0 +1,9 @@
+groups:
+  - name: archive
+    rules:
+      - alert: ReplicaLost
+        expr: sum(up{job="palimpsest"}) < 2
+        for: 10s
+      - alert: SlowDesk
+        expr: histogram_quantile(0.95, sum by (le) (rate(palimpsest_http_seconds_bucket[1m]))) > 0.5
+        for: 1m
