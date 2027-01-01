@@ -27,7 +27,11 @@ export type Position = {
   readings: Reading[];
 };
 const load = (name: string) =>
-  JSON.parse(readFileSync("data/" + name + ".json", "utf8"));
+  process.env.FROZEN_INPUT
+    ? JSON.parse(readFileSync(process.env.FROZEN_INPUT, "utf8"))[
+        name === "model" ? "model" : "collection"
+      ]
+    : JSON.parse(readFileSync("data/" + name + ".json", "utf8"));
 export const collection: Collection = load(
   process.env.COLLECTION === "ash" ? "ash" : "flood",
 );
