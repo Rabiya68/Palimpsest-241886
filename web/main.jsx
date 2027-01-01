@@ -33,11 +33,9 @@ const api = async (path, body) => {
     location.reload();
     throw Error("Session expired");
   }
-  const data = await r
-    .json()
-    .catch(() => ({
-      message: "Disconnected. Retry when the service returns.",
-    }));
+  const data = await r.json().catch(() => ({
+    message: "Disconnected. Retry when the service returns.",
+  }));
   if (!r.ok)
     throw Object.assign(Error(data.message || r.statusText), {
       status: r.status,
