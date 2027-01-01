@@ -1,5 +1,9 @@
 name: Archive
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -17,7 +21,7 @@ jobs:
       - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
       - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/integration.cjs
       - run: curl -fsS http://127.0.0.1:8080/health | grep "$GITHUB_SHA"
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: palimpsest:local
           format: json
