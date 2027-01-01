@@ -5,11 +5,15 @@ RUN npm ci
 COPY . .
 RUN npm run build && npm test && npm prune --omit=dev
 FROM node:22-bookworm-slim
+# The runtime only needs node. Remove npm and its private build dependencies.
+RUN node -e "require('node:fs').rmSync('/usr/local/lib/node_modules/npm',{recursive:true,force:true})"
 WORKDIR /opt/palimpsest
 COPY --from=build /opt/palimpsest/node_modules node_modules
 COPY --from=build /opt/palimpsest/dist dist
 COPY --from=build /opt/palimpsest/public public
 COPY data data
+ARG REVISION=local
+ENV RELEASE=$REVISION
 ENV HOST=0.0.0.0
 USER node
 EXPOSE 3000

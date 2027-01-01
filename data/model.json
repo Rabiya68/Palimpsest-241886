@@ -1,11 +1,25 @@
 {
-  "version": "logit-1",
-  "w": [
-    -2.798341906666752,
-    3.7573145194124864,
-    3.385013192620149,
-    -2.3300857622448325
+  "version": "logit-2",
+  "inputs": "data/archive.json",
+  "sha256": "0e30fd835e05912408709ce26e28b83dd0ac343841ff8374bd014b49d7d3740d",
+  "command": "npm run train",
+  "fit": "1-75",
+  "development": "76-90",
+  "evaluation": "91-120",
+  "features": [
+    "bias",
+    "ink/100",
+    "fibres/100",
+    "gap/25"
   ],
-  "brier": 0.15953861292887558,
-  "trainingRows": 1620
+  "optimizer": "160 ordered SGD passes, step 0.025, zero start, deterministic",
+  "constant": 0.4362962962962963,
+  "w": [
+    -2.9197791554189574,
+    4.004478146755361,
+    3.3840057906993364,
+    -2.2948554640453165
+  ],
+  "developmentBrier": 0.18463799526430325,
+  "trainingRows": 1350
 }
